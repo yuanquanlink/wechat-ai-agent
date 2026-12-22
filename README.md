@@ -1,6 +1,6 @@
 # WeChat AI Agent MVP (5-Layer Architecture)
 
-[![Stars](https://img.shields.io/github/stars/yuanquanlink/wechat-ai-agent?style=flat-square&color=f59e0b)](https://github.com/yuanquanlink/wechat-ai-agent/stargazers) [![License: MIT](https://img.shields.io/badge/License-MIT-22c55e?style=flat-square)](LICENSE) [![Issues](https://img.shields.io/github/issues/yuanquanlink/wechat-ai-agent?style=flat-square&color=3b82f6)](https://github.com/yuanquanlink/wechat-ai-agent/issues) [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)]() [![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=flat-square&logo=docker&logoColor=white)]()
+[![CI](https://github.com/yuanquanlink/wechat-ai-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/yuanquanlink/wechat-ai-agent/actions/workflows/ci.yml) [![Stars](https://img.shields.io/github/stars/yuanquanlink/wechat-ai-agent?style=flat-square&color=f59e0b)](https://github.com/yuanquanlink/wechat-ai-agent/stargazers) [![License: MIT](https://img.shields.io/badge/License-MIT-22c55e?style=flat-square)](LICENSE) [![Issues](https://img.shields.io/github/issues/yuanquanlink/wechat-ai-agent?style=flat-square&color=3b82f6)](https://github.com/yuanquanlink/wechat-ai-agent/issues) [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)]() [![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=flat-square&logo=docker&logoColor=white)]()
 
 ## Architecture Overview
 
