@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>微信 AI 机器人 MVP 控制台</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --panel: #171e26;
+      --panel-2: #1f2833;
+      --border: #2a3542;
+      --text: #e7edf4;
+      --muted: #8b9bb0;
+      --wechat: #07c160;
+      --wechat-dark: #059c4d;
+      --bubble-user: #1e5f3b;
+      --bubble-bot: #222c37;
+      --accent: #3b82f6;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      height: 54px;
+      padding: 0 18px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 15px;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--wechat);
+      box-shadow: 0 0 8px var(--wechat);
+    }
+    .badge {
+      font-size: 12px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .badge.mock { color: #fbbf24; border-color: rgba(251,191,36,0.35); }
+    .badge.real { color: #34d399; border-color: rgba(52,211,153,0.35); }
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 250px 1fr 370px;
+      min-height: 0;
+    }
+    .sidebar, .inspector {
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .inspector {
+      border-right: none;
+      border-left: 1px solid var(--border);
+    }
+    .section-title {
+      padding: 12px 14px;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .scroll-box {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+    }
+    .user-item {
+      padding: 9px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      margin-bottom: 6px;
+      background: rgba(255,255,255,0.02);
+    }
+    .user-item.active {
+      background: rgba(7, 193, 96, 0.12);
+      border-color: rgba(7, 193, 96, 0.4);
+    }
+    .user-item .uid { font-size: 13px; font-weight: 600; }
+    .user-item .meta { font-size: 11px; color: var(--muted); margin-top: 3px; }
+    .btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .btn:hover { border-color: #4b5d73; }
+    .btn.primary {
+      background: var(--wechat);
+      border-color: var(--wechat);
+      color: #062111;
+      font-weight: 600;
+    }
+    .btn.primary:hover { background: var(--wechat-dark); color: #fff; }
+    .btn.danger { color: #f87171; border-color: rgba(248,113,113,0.35); }
+    .chat-pane {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      background: #11171d;
+    }
+    .chat-toolbar {
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .msg-row {
+      display: flex;
+      flex-direction: column;
+      max-width: 78%;
+    }
+    .msg-row.user { align-self: flex-end; align-items: flex-end; }
+    .msg-row.assistant { align-self: flex-start; align-items: flex-start; }
+    .bubble {
+      padding: 10px 13px;
+      border-radius: 12px;
+      font-size: 14px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .msg-row.user .bubble {
+      background: var(--bubble-user);
+      border-bottom-right-radius: 3px;
+    }
+    .msg-row.assistant .bubble {
+      background: var(--bubble-bot);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 3px;
+    }
+    .msg-tags {
+      display: flex;
+      gap: 6px;
+      margin-top: 4px;
+      flex-wrap: wrap;
+    }
+    .tag {
+      font-size: 11px;
+      color: var(--muted);
+      background: var(--panel-2);
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+    .composer {
+      padding: 12px 16px;
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .composer-row {
+      display: flex;
+      gap: 8px;
+    }
+    textarea, input[type="text"] {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+    }
+    textarea:focus, input[type="text"]:focus { border-color: var(--wechat); }
+    .tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+    }
+    .tab {
+      flex: 1;
+      text-align: center;
+      padding: 11px 6px;
+      font-size: 12px;
+      cursor: pointer;
+      color: var(--muted);
+      border-bottom: 2px solid transparent;
+    }
+    .tab.active {
+      color: var(--text);
+      border-bottom-color: var(--wechat);
+      font-weight: 600;
+    }
+    .card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 10px;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .card h4 {
+      margin: 0 0 6px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    pre {
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-all;
+      font-family: Consolas, Monaco, monospace;
+      font-size: 11px;
+      color: #b8c7d9;
+    }
+    .quick-tests {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .switch-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    @media (max-width: 1024px) {
+      main { grid-template-columns: 1fr; }
+      .sidebar, .inspector { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="dot"></span>
+      <span id="botTitle">微信 AI 机器人 MVP 控制台</span>
+      <span id="modeBadge" class="badge">加载中...</span>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <span id="modelLabel" class="badge">model: -</span>
+      <button class="btn" onclick="promptAdminToken()">管理 Token</button>
+      <button class="btn" onclick="refreshAll()">刷新状态</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Left Sidebar -->
+    <aside class="sidebar">
+      <div class="section-title">
+        <span>模拟微信会话</span>
+        <button class="btn" onclick="promptNewUser()">+ 新用户</button>
+      </div>
+      <div class="scroll-box" id="userList"></div>
+      <div class="quick-tests">
+        <div style="font-size:11px; color:var(--muted); margin-bottom:2px;">一键验证五层能力</div>
+        <button class="btn" onclick="testBurst()">测试连发消息合并 (Layer 3)</button>
+        <button class="btn" onclick="testDedup()">测试重复 msg_id 去重</button>
+        <button class="btn" onclick="sendQuick('记住我不吃香菜，现在几点了？')">测试记忆 + 工具调用</button>
+      </div>
+    </aside>
+
+    <!-- Center Chat -->
+    <section class="chat-pane">
+      <div class="chat-toolbar">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <strong id="activeUserTitle">wx_user_001</strong>
+          <label class="switch-row">
+            <input type="checkbox" id="groupMode" onchange="toggleGroupOptions()" />
+            群聊模式
+          </label>
+          <label class="switch-row" id="mentionWrap" style="display:none;">
+            <input type="checkbox" id="isMentioned" checked />
+            @小满
+          </label>
+        </div>
+        <div style="font-size:12px; color:var(--muted);" id="statusHint">就绪</div>
+      </div>
+
+      <div class="chat-messages" id="chatMessages"></div>
+
+      <div class="composer">
+        <div class="composer-row">
+          <textarea id="msgInput" rows="2" placeholder="输入微信私聊消息，Enter 发送，Shift+Enter 换行..."></textarea>
+          <button class="btn primary" style="min-width:84px;" onclick="sendMessage()">发送</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Inspector -->
+    <aside class="inspector">
+      <div class="tabs">
+        <div class="tab active" onclick="switchTab('memory', this)">SQLite 记忆</div>
+        <div class="tab" onclick="switchTab('persona', this)">人格 personal.md</div>
+        <div class="tab" onclick="switchTab('logs', this)">Webhook & 日志</div>
+      </div>
+
+      <div class="scroll-box" id="tab-memory">
+        <div class="card">
+          <h4>历史摘要 (Rolling Summary)</h4>
+          <div id="userSummary" style="color:#cbd5e1;">(暂无)</div>
+        </div>
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <h4 style="margin:0;">长期记忆 (按关键词检索注入)</h4>
+            <button class="btn danger" onclick="clearCurrentUser()">清空当前用户</button>
+          </div>
+          <div id="ltmList"></div>
+          <div style="display:flex; gap:6px; margin-top:8px;">
+            <input type="text" id="newFactInput" placeholder="手动添加记忆，如：住上海静安" />
+            <button class="btn" onclick="addManualMemory()">写入</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="scroll-box" id="tab-persona" style="display:none;">
+        <div class="card">
+          <h4>直接编辑 personal.md（保存后下一轮立即生效）</h4>
+          <textarea id="personaEditor" rows="20" style="font-family:Consolas, monospace; font-size:12px; line-height:1.5;"></textarea>
+          <div style="display:flex; justify-content:flex-end; margin-top:8px;">
+            <button class="btn primary" onclick="savePersona()">保存人格设定</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="scroll-box" id="tab-logs" style="display:none;">
+        <div class="card">
+          <h4>Webhook 接入端点</h4>
+          <pre>POST /webhook/wechat
+Header: X-Webhook-Signature: sha256=&lt;hmac&gt;
+Body: {"msg_id":"m1","user_id":"wx_01","content":"在吗"}</pre>
+        </div>
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <h4 style="margin:0;">最近日志 (bot.log)</h4>
+            <button class="btn" onclick="loadLogs()">刷新日志</button>
+          </div>
+          <pre id="logViewer">加载中...</pre>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    let currentUser = "wx_user_001";
+    let lastMsgId = null;
+    let adminAuthRequired = false;
+
+    function getAdminToken() {
+      return localStorage.getItem("wechat_bot_admin_token") || "";
+    }
+
+    function promptAdminToken(notice = "请输入 .env 中的 ADMIN_API_TOKEN：") {
+      const val = prompt(notice, getAdminToken());
+      if (val !== null) {
+        localStorage.setItem("wechat_bot_admin_token", val.trim());
+        refreshAll();
+      }
+    }
+
+    async function apiFetch(url, options = {}) {
+      const headers = new Headers(options.headers || {});
+      const token = getAdminToken();
+      if (token) headers.set("X-Admin-Token", token);
+      let res = await fetch(url, { ...options, headers });
+      if (res.status === 401) {
+        const entered = prompt("管理接口已开启 Token 鉴权，请输入 .env 中的 ADMIN_API_TOKEN：", getAdminToken());
+        if (entered !== null && entered.trim()) {
+          localStorage.setItem("wechat_bot_admin_token", entered.trim());
+          headers.set("X-Admin-Token", entered.trim());
+          res = await fetch(url, { ...options, headers });
+        }
+      }
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      return res;
+    }
+
+    function toggleGroupOptions() {
+      const isGroup = document.getElementById("groupMode").checked;
+      document.getElementById("mentionWrap").style.display = isGroup ? "flex" : "none";
+    }
+
+    function switchTab(name, el) {
+      document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+      el.classList.add("active");
+      ["memory", "persona", "logs"].forEach(id => {
+        document.getElementById("tab-" + id).style.display = (id === name) ? "block" : "none";
+      });
+      if (name === "logs") loadLogs();
+      if (name === "persona") loadPersona();
+    }
+
+    async function loadHealth() {
+      const res = await fetch("/health");
+      const data = await res.json();
+      adminAuthRequired = !!data.admin_auth_required;
+      document.getElementById("botTitle").textContent = `${data.bot_name} · 微信 AI 机器人 MVP`;
+      const badge = document.getElementById("modeBadge");
+      badge.textContent = data.mode === "mock" ? "本地 Mock 模式" : "真实大模型模式";
+      badge.className = "badge " + (data.mode === "mock" ? "mock" : "real");
+      document.getElementById("modelLabel").textContent = `model: ${data.model}`;
+    }
+
+    async function loadUsers() {
+      const res = await apiFetch("/api/users");
+      const data = await res.json();
+      const list = document.getElementById("userList");
+      const users = data.users.length ? data.users : [{ user_id: currentUser, turn_count: 0, memory_count: 0 }];
+      if (!users.some(u => u.user_id === currentUser)) {
+        users.unshift({ user_id: currentUser, turn_count: 0, memory_count: 0 });
+      }
+      list.innerHTML = "";
+      users.forEach(u => {
+        const div = document.createElement("div");
+        div.className = "user-item" + (u.user_id === currentUser ? " active" : "");
+        div.innerHTML = `<div class="uid">${escapeHtml(u.user_id)}</div><div class="meta">轮次 ${u.turn_count || 0} · 记忆 ${u.memory_count || 0}</div>`;
+        div.onclick = () => selectUser(u.user_id);
+        list.appendChild(div);
+      });
+    }
+
+    async function selectUser(uid) {
+      currentUser = uid;
+      document.getElementById("activeUserTitle").textContent = uid;
+      await Promise.all([loadUsers(), loadUserDetail()]);
+    }
+
+    async function loadUserDetail() {
+      const res = await apiFetch(`/api/users/${encodeURIComponent(currentUser)}`);
+      const data = await res.json();
+      const box = document.getElementById("chatMessages");
+      box.innerHTML = "";
+      if (!data.recent_messages.length) {
+        appendBubble("assistant", "发句话试试吧，我这边人格、SQLite 记忆和工具都已经就绪了。", ["就绪"]);
+      } else {
+        data.recent_messages.forEach(m => {
+          appendBubble(m.role === "user" ? "user" : "assistant", m.content, []);
+        });
+      }
+      document.getElementById("userSummary").textContent = data.profile.summary || "(暂无，超过最近轮数上限后自动生成)";
+      const ltm = document.getElementById("ltmList");
+      if (!data.long_term_memories.length) {
+        ltm.innerHTML = '<div style="color:var(--muted);">暂无长期记忆，聊天中说“记住…”或“我不吃香菜”会自动提取。</div>';
+      } else {
+        ltm.innerHTML = data.long_term_memories.map(m => `<div style="padding:4px 0; border-bottom:1px dashed var(--border);">• ${escapeHtml(m.fact)}</div>`).join("");
+      }
+    }
+
+    function appendBubble(role, text, tags) {
+      const box = document.getElementById("chatMessages");
+      const row = document.createElement("div");
+      row.className = "msg-row " + role;
+      const bubble = document.createElement("div");
+      bubble.className = "bubble";
+      bubble.textContent = text;
+      row.appendChild(bubble);
+      if (tags && tags.length) {
+        const tg = document.createElement("div");
+        tg.className = "msg-tags";
+        tags.forEach(t => {
+          const span = document.createElement("span");
+          span.className = "tag";
+          span.textContent = t;
+          tg.appendChild(span);
+        });
+        row.appendChild(tg);
+      }
+      box.appendChild(row);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function sendMessage(overridePayload = null) {
+      const input = document.getElementById("msgInput");
+      const text = overridePayload ? "" : input.value.trim();
+      if (!overridePayload && !text) return;
+
+      const isGroup = document.getElementById("groupMode").checked;
+      const isMentioned = document.getElementById("isMentioned").checked;
+      const msgId = (overridePayload && overridePayload.msg_id) || ("web_" + Date.now() + "_" + Math.random().toString(16).slice(2, 6));
+      lastMsgId = msgId;
+
+      const payload = overridePayload || {
+        user_id: currentUser,
+        content: text,
+        msg_id: msgId,
+        chat_type: isGroup ? "group" : "private",
+        group_id: isGroup ? "grp_demo_01" : "",
+        is_mentioned: isMentioned,
+      };
+
+      if (!overridePayload) {
+        appendBubble("user", text, []);
+        input.value = "";
+      }
+      document.getElementById("statusHint").textContent = "思考中...";
+
+      try {
+        const res = await apiFetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (data.status === "ignored") {
+          appendBubble("assistant", "（该消息已去重跳过，或群聊未 @ 机器人未抢话）", ["ignored"]);
+        } else {
+          const tags = [];
+          if (data.used_tools && data.used_tools.length) tags.push("工具: " + data.used_tools.join(","));
+          if (data.recalled_memories && data.recalled_memories.length) tags.push("命中记忆: " + data.recalled_memories.length);
+          if (data.saved_memories && data.saved_memories.length) tags.push("新记忆: " + data.saved_memories.join(";"));
+          tags.push(data.status);
+          appendBubble("assistant", data.reply, tags);
+        }
+        await Promise.all([loadUsers(), loadUserDetailSummaryOnly()]);
+      } finally {
+        document.getElementById("statusHint").textContent = "就绪";
+      }
+    }
+
+    async function loadUserDetailSummaryOnly() {
+      const res = await apiFetch(`/api/users/${encodeURIComponent(currentUser)}`);
+      const data = await res.json();
+      document.getElementById("userSummary").textContent = data.profile.summary || "(暂无，超过最近轮数上限后自动生成)";
+      const ltm = document.getElementById("ltmList");
+      if (!data.long_term_memories.length) {
+        ltm.innerHTML = '<div style="color:var(--muted);">暂无长期记忆</div>';
+      } else {
+        ltm.innerHTML = data.long_term_memories.map(m => `<div style="padding:4px 0; border-bottom:1px dashed var(--border);">• ${escapeHtml(m.fact)}</div>`).join("");
+      }
+    }
+
+    function sendQuick(text) {
+      document.getElementById("msgInput").value = text;
+      sendMessage();
+    }
+
+    async function testBurst() {
+      const msgs = ["在吗", "今天上线搞定了", "帮我算下 3580 / 12"];
+      appendBubble("user", msgs.join("\n"), ["模拟连发3条"]);
+      await sendMessage({ user_id: currentUser, burst_messages: msgs });
+    }
+
+    async function testDedup() {
+      if (!lastMsgId) {
+        alert("请先发送一条消息，再点此按钮测试重复 msg_id 去重。");
+        return;
+      }
+      appendBubble("user", `[重放相同 msg_id=${lastMsgId}]`, ["去重测试"]);
+      await sendMessage({ user_id: currentUser, content: "重复投递测试", msg_id: lastMsgId });
+    }
+
+    async function addManualMemory() {
+      const input = document.getElementById("newFactInput");
+      const fact = input.value.trim();
+      if (!fact) return;
+      await apiFetch(`/api/users/${encodeURIComponent(currentUser)}/memories`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fact, importance: 3 }),
+      });
+      input.value = "";
+      await Promise.all([loadUsers(), loadUserDetailSummaryOnly()]);
+    }
+
+    async function clearCurrentUser() {
+      await apiFetch(`/api/users/${encodeURIComponent(currentUser)}`, { method: "DELETE" });
+      await selectUser(currentUser);
+    }
+
+    function promptNewUser() {
+      const uid = prompt("输入新的模拟微信 user_id：", "wx_user_" + Math.floor(Math.random() * 900 + 100));
+      if (uid && uid.trim()) selectUser(uid.trim());
+    }
+
+    async function loadPersona() {
+      const res = await apiFetch("/api/persona");
+      const data = await res.json();
+      document.getElementById("personaEditor").value = data.content;
+    }
+
+    async function savePersona() {
+      const content = document.getElementById("personaEditor").value;
+      await apiFetch("/api/persona", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content }),
+      });
+      alert("personal.md 已保存，下一条回复立即按新人格执行！");
+    }
+
+    async function loadLogs() {
+      const res = await apiFetch("/api/logs?lines=80");
+      const data = await res.json();
+      document.getElementById("logViewer").textContent = data.lines.join("\n") || "(暂无日志)";
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    async function refreshAll() {
+      await loadHealth();
+      if (adminAuthRequired && !getAdminToken()) {
+        promptAdminToken("管理接口已启用 ADMIN_API_TOKEN，请输入（对应 .env）：");
+        return;
+      }
+      await Promise.all([loadUsers(), loadUserDetail(), loadPersona(), loadLogs()]);
+    }
+
+    document.getElementById("msgInput").addEventListener("keydown", e => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+
+    refreshAll();
+  </script>
+</body>
+</html>

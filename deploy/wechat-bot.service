@@ -1,0 +1,16 @@
+[Unit]
+Description=WeChat AI Bot MVP (FastAPI + SQLite)
+After=network.target
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/opt/wechat-bot
+EnvironmentFile=/opt/wechat-bot/.env
+ExecStart=/opt/wechat-bot/.venv/bin/uvicorn app.server:app --host 127.0.0.1 --port 8000 --workers 1
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
