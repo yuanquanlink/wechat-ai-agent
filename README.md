@@ -210,3 +210,27 @@ docker compose logs -f wechat-bot
 - 生产环境必须开启 `VERIFY_SIGNATURE=true` 并设置高强度随机 `WEBHOOK_SECRET`。
 - 当前防抖队列在内存且使用 SQLite，部署时务必保持 **`--workers 1`**；若将来需多实例扩展，可将防抖队列迁移到 Redis。
 - 定期备份 `data/bot_memory.db` 与 `personal.md`。
+
+---
+
+## 开发历程
+
+- 2026-10-29 至 11-01：前身「微信私人助理与群管家」本地原型，完成消息处理核心、DeepSeek 对话、可视化工作台和个人号离线适配。
+- 2026-12-14：当前五层架构的微信 AI 机器人 MVP，当天从核心、联调部署到网关适配、出站队列和个人微信桥逐步完成。
+- 2026-12-22：公开发布并加入测试 CI。
+
+- [开发历程](docs/development-history.md)
+
+**设计文档**
+
+- [架构设计整理](docs/design/architecture.md)
+
+**验证记录**
+
+- [测试记录摘要](docs/verification/test-coverage.md)
+
+**有意思的小部分**
+
+- [连发合并与消息去重](docs/parts/debounce-and-dedup.md)
+- [出站队列与崩溃恢复](docs/parts/outbox-recovery.md)
+- [前身：微信私人助理与群管家（2026-10-29 至 11-01）](docs/parts/predecessor.md)
